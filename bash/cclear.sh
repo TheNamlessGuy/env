@@ -10,7 +10,7 @@ cclear() {
     fi
   fi
 
-  ls -lAhv --group-directories-first
+  ls -lAhv --group-directories-first --time-style=long-iso
 }
 
 alias c="cclear"
