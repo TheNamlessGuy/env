@@ -26,7 +26,7 @@ for FILE in "$@"; do
   NAME="${BASE%.*}"
 
   # Get amount of frames
-  FRAMES="$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of default=nokey=1:noprint_wrappers=1 "${FILE}" 2>/dev/null || echo "1")"
+  FRAMES="$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nokey=1:noprint_wrappers=1 "${FILE}" 2>/dev/null || echo "1")"
   if [[ ! "${FRAMES}" =~ ^[0-9]+$ ]]; then # Some containers report "N/A" or empty; treat as 1 frame
     FRAMES=1
   fi
