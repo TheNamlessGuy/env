@@ -1,14 +1,12 @@
 [Desktop Entry]
 Type=Service
 X-KDE-ServiceTypes=KonqPopupMenu/Plugin
-ServiceTypes=KonqPopupMenu/Plugin
-MimeType=image/avif;
+MimeType=image/*;
 Icon=image
+X-KDE-Submenu=Image Tools
 Actions=avif_convert;
-X-KDE-Priority=TopLevel
-X-KDE-Submenu=Replace .avif...
 
 [Desktop Action avif_convert]
-Name=...with appropriate format
+Name=Replace .avif with appropriate format
 Icon=transform-move
 Exec="{{ORIGINAL_DIR}}/convert.sh" %F

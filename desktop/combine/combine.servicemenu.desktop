@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Service
+MimeType=image/*;
+Actions=combineImagesVertically
+X-KDE-Submenu=Image Tools
+X-KDE-MinNumberOfUrls=2
+
+[Desktop Action combineImagesVertically]
+Name=Combine Images Vertically
+Icon=image-joint
+Exec="{{ORIGINAL_DIR}}/combine.sh" %F

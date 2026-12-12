@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Service
 X-KDE-ServiceTypes=KonqPopupMenu/Plugin
-MimeType=image/webp;
+MimeType=image/*;
 Icon=image
+X-KDE-Submenu=Image Tools
 Actions=webp_convert;
 
 [Desktop Action webp_convert]
