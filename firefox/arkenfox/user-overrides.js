@@ -122,3 +122,6 @@ user_pref("full-screen-api.transition-duration.leave", "0 0");
 
 /** Disable translations */
 user_pref("browser.translations.enable", false);
+
+/** Make CTRL+SHIFT+T only open tabs relative to the current window */
+user_pref("browser.sessionstore.closedTabsFromAllWindows", false);
