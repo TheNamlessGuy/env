@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Service
 ServiceTypes=KonqPopupMenu/Plugin
-MimeType=application/x-7z-compressed;application/zip;application/x-xz;application/x-bzip;application/gzip;application/vnd.rar;application/x-rar;application/x-rar-compressed;
+MimeType=application/x-7z-compressed;application/zip;application/x-xz;application/x-bzip;application/gzip;application/vnd.rar;application/x-rar;application/x-rar-compressed;application/x-compressed-tar;
 Actions=extract_here;extract_here_delete;extract_own;extract_own_delete;
 X-KDE-Priority=TopLevel
 X-KDE-Submenu=Extract...

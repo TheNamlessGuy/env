@@ -17,7 +17,7 @@ read -r PROGRESS_SERVICE PROGRESS_OBJECT <<< "$("${LIB}/progress_bar/init.sh" "E
 collision_check() {
   local ARCHIVE_PATH="$1"
   local DIR="$2"
-  local IS_RAR="$3"
+  local TYPE="$3"
 
   while IFS= read -r REL_PATH; do
     [[ -z "${REL_PATH}" ]] && continue
@@ -27,43 +27,61 @@ collision_check() {
       return 1
     fi
   done < <(
-    if [[ -n "${IS_RAR}" ]]; then
-      unrar vb -- "${ARCHIVE_PATH}"
-    else
-      7z l -slt "${ARCHIVE_PATH}" | grep -E '^Path = ' | sed 's/^Path = //'
-    fi
+    case "${TYPE}" in
+      rar)
+        unrar vb -- "${ARCHIVE_PATH}"
+        ;;
+      targz)
+        7z x -so -- "${ARCHIVE_PATH}" | 7z l -slt -si -ttar | grep -E '^Path = ' | tail -n +2 | sed 's/^Path = //'
+        ;;
+      7z)
+        7z l -slt "${ARCHIVE_PATH}" | grep -E '^Path = ' | tail -n +2 | sed 's/^Path = //'
+        ;;
+      *)
+        "${LIB}/error.sh" "collision_check() internal: Unknown type '${TYPE}'"
+        ;;
+    esac
   )
 }
 
 extract() {
   local ARCHIVE_PATH="$1"
   local TARGET_DIR="$2"
-  local IS_RAR="$3"
+  local TYPE="$3"
 
-  if [[ -n "${IS_RAR}" ]]; then
-    unrar x -- "${ARCHIVE_PATH}" "${TARGET_DIR}/"
-  else
-    7z x -o"${TARGET_DIR}" -- "${ARCHIVE_PATH}"
-  fi
+  case "${TYPE}" in
+    rar)
+      unrar x -- "${ARCHIVE_PATH}" "${TARGET_DIR}/"
+      ;;
+    targz)
+      7z x -so -- "${ARCHIVE_PATH}" | 7z x -si -ttar -o"${TARGET_DIR}"
+      ;;
+    7z)
+      7z x -o"${TARGET_DIR}" -- "${ARCHIVE_PATH}"
+      ;;
+    *)
+      "${LIB}/error.sh" "extract() internal: Unknown type '${TYPE}'"
+      ;;
+  esac
 }
 
 action_here() {
   local ARCHIVE_PATH="$1"
   local DIR="$2"
-  local IS_RAR="$3"
+  local TYPE="$3"
 
-  if ! collision_check "${ARCHIVE_PATH}" "${DIR}" "${IS_RAR}"; then
+  if ! collision_check "${ARCHIVE_PATH}" "${DIR}" "${TYPE}"; then
     "${LIB}/error.sh" "Contents in '${ARCHIVE_PATH}' already exist on disk - remove them and retry"
     return 1
   fi
 
-  extract "${ARCHIVE_PATH}" "${DIR}" "${IS_RAR}"
+  extract "${ARCHIVE_PATH}" "${DIR}" "${TYPE}"
 }
 
 action_own() {
   local ARCHIVE_PATH="$1"
   local DIR="$2"
-  local IS_RAR="$3"
+  local TYPE="$3"
   local BASE="$4"
 
   local TARGET_DIR="${DIR}/${BASE}"
@@ -71,45 +89,54 @@ action_own() {
     if ! "${LIB}/confirm.sh" --title "File extractor" "'${TARGET_DIR}' already exists - overwrite?"; then
       return 1
     fi
-  else
-    mkdir -p -- "${TARGET_DIR}"
+
+    "${LIB}/move_to_trash.sh" "${TARGET_DIR}"
   fi
 
-  extract "${ARCHIVE_PATH}" "${TARGET_DIR}" "${IS_RAR}"
+  mkdir -p -- "${TARGET_DIR}"
+  extract "${ARCHIVE_PATH}" "${TARGET_DIR}" "${TYPE}"
 }
 
 for ARCHIVE in "$@"; do
   ARCHIVE_PATH="$(readlink -m "${ARCHIVE}")"
   DIR="$(dirname "${ARCHIVE_PATH}")"
   NAME="$(basename "${ARCHIVE_PATH}")"
-  BASE="${NAME%.*}" # strip extension
 
-  EXT="${NAME##*.}"
-  IS_RAR=""
-  if [[ "${EXT}" == "rar" ]]; then
-    IS_RAR="-"
+  LOWER_NAME="${NAME,,}"
+  if [[ "${LOWER_NAME}" == *.tar.gz ]]; then
+    TYPE="targz"
+    BASE="${NAME%.*.*}" # strip both .tar and .gz
+  elif [[ "${LOWER_NAME}" == *.tgz ]]; then
+    TYPE="targz"
+    BASE="${NAME%.*}"
+  elif [[ "${LOWER_NAME}" == *.rar ]]; then
+    TYPE="rar"
+    BASE="${NAME%.*}"
+  else
+    TYPE="7z"
+    BASE="${NAME%.*}"
   fi
 
   case "${MODE}" in
     here)
-      if ! action_here "${ARCHIVE_PATH}" "${DIR}" "${IS_RAR}"; then
+      if ! action_here "${ARCHIVE_PATH}" "${DIR}" "${TYPE}"; then
         continue
       fi
       ;;
     here_delete)
-      if ! action_here "${ARCHIVE_PATH}" "${DIR}" "${IS_RAR}"; then
+      if ! action_here "${ARCHIVE_PATH}" "${DIR}" "${TYPE}"; then
         continue
       fi
 
       "${LIB}/move_to_trash.sh" "${ARCHIVE_PATH}"
       ;;
     own)
-      if ! action_own "${ARCHIVE_PATH}" "${DIR}" "${IS_RAR}" "${BASE}"; then
+      if ! action_own "${ARCHIVE_PATH}" "${DIR}" "${TYPE}" "${BASE}"; then
         continue
       fi
       ;;
     own_delete)
-      if ! action_own "${ARCHIVE_PATH}" "${DIR}" "${IS_RAR}" "${BASE}"; then
+      if ! action_own "${ARCHIVE_PATH}" "${DIR}" "${TYPE}" "${BASE}"; then
         continue
       fi
 
